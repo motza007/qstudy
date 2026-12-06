@@ -139,6 +139,16 @@ public final class AppLang {
         m.put("Play Store unavailable offline — check connection to buy or restore", "ไม่สามารถเชื่อมต่อ Google Play — ตรวจสอบอินเทอร์เน็ตเมื่อซื้อหรือกู้คืนสิทธิ์");
         m.put("Camera permission is required to scan a study note", "ต้องอนุญาตใช้กล้องก่อนถ่ายรูปสมุดจด");
         m.put("Could not read note image", "ไม่สามารถอ่านรูปโน้ตได้");
+        m.put("Ready to study today?", "พร้อมทบทวนวันนี้หรือยัง?");
+        m.put("Continue Study", "เริ่มทบทวนต่อ");
+        m.put("Featured Decks", "ชุดโน้ตแนะนำ (ปัดซ้าย-ขวา)");
+        m.put("All Notes", "สมุดโน้ตทั้งหมด");
+        m.put("Mastery", "ความแม่นยำ");
+        m.put("%dd streak", "สตรีค %d วัน");
+        m.put("%d / %d mastered", "จำได้แล้ว %d / %d ใบ");
+        m.put("Tap any cover to open", "แตะปกวิชาเพื่อเริ่มเรียน");
+        m.put("FOCUS", "โฟกัส");
+        m.put("BREAK", "พักเบรก");
         EN_TO_TH = Collections.unmodifiableMap(m);
     }
 

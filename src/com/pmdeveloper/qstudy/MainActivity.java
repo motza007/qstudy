@@ -41,6 +41,7 @@ import java.io.FileOutputStream;
 import java.io.InputStream;
 import java.nio.charset.StandardCharsets;
 import java.util.ArrayList;
+import java.util.Calendar;
 import java.util.Collections;
 import java.util.List;
 import java.util.Locale;
@@ -93,7 +94,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
     private boolean pomoRunning = false;
     private int pomoSecondsLeft = 25 * 60;
     private final Handler pomoHandler = new Handler(Looper.getMainLooper());
-    private TextView pomoClockView;
+    private StudyCanvasViews.PomodoroDialView pomoDialView;
 
     private boolean scanning = false;
     private boolean nlpReady = false;
@@ -114,7 +115,13 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
             if (!pomoRunning) return;
             if (pomoSecondsLeft > 0) {
                 pomoSecondsLeft--;
-                if (pomoClockView != null) pomoClockView.setText(formatClock(pomoSecondsLeft));
+                if (pomoDialView != null) {
+                    int total = (pomoBreakMode ? 5 : 25) * 60;
+                    int acc = pomoBreakMode ? StudyTheme.sage(lightTheme) : StudyTheme.primary(lightTheme);
+                    pomoDialView.setState(pomoSecondsLeft, total,
+                            pomoBreakMode ? t("BREAK") : t("FOCUS"),
+                            acc, StudyTheme.mutedPillColor(lightTheme), StudyTheme.textPrimary(lightTheme));
+                }
                 pomoHandler.postDelayed(this, 1000L);
             } else {
                 pomoRunning = false;
@@ -217,7 +224,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
 
     private void rebuildUi() {
         applySystemBars();
-        pomoClockView = null;
+        pomoDialView = null;
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(StudyTheme.bg(lightTheme));
         root.setFitsSystemWindows(true);
@@ -379,12 +386,130 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
     private void buildLibraryPage(LinearLayout parent) {
         List<StudyModels.StudyDeck> all = StudyStore.list(this);
 
-        // 1. Live Search Bar
+        // 1. Editorial Greeting + Compact Amber Streak Pill (KAIZEN-018 EdTech Archetype)
+        LinearLayout greetRow = new LinearLayout(this);
+        greetRow.setOrientation(LinearLayout.HORIZONTAL);
+        greetRow.setGravity(Gravity.CENTER_VERTICAL);
+        TextView greetTv = new TextView(this);
+        greetTv.setText(t("Ready to study today?"));
+        greetTv.setTextSize(17.5f);
+        greetTv.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        greetTv.setTextColor(StudyTheme.textPrimary(lightTheme));
+        greetTv.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+        greetRow.addView(greetTv);
+
+        TextView streakPill = new TextView(this);
+        streakPill.setText(tf("%dd streak", StudyStore.getStreakDays(this)));
+        streakPill.setTextSize(11.5f);
+        streakPill.setTypeface(Typeface.DEFAULT_BOLD);
+        streakPill.setTextColor(StudyTheme.amberTxt(lightTheme));
+        streakPill.setBackground(StudyTheme.amberBento(this, 14, lightTheme));
+        streakPill.setPadding(dp(10), dp(5), dp(10), dp(5));
+        greetRow.addView(streakPill);
+        parent.addView(greetRow);
+        parent.addView(spaceV(10));
+
+        // 2. 7-Day Horizontal Study Calendar Strip
+        parent.addView(buildWeekCalendarStrip());
+        parent.addView(spaceV(12));
+
+        // 3. Circular Mastery Ring Card (Canvas Progress Ring + Continue Study CTA)
+        int mastered = StudyStore.totalMasteredCards(all);
+        int total = StudyStore.totalCards(all);
+        int due = StudyStore.totalUnmasteredCards(all);
+        float ratio = total > 0 ? (float) mastered / (float) total : 0f;
+
+        LinearLayout masteryCard = new LinearLayout(this);
+        masteryCard.setOrientation(LinearLayout.HORIZONTAL);
+        masteryCard.setGravity(Gravity.CENTER_VERTICAL);
+        masteryCard.setBackground(StudyTheme.surface(this, 22, lightTheme, true));
+        masteryCard.setPadding(dp(16), dp(14), dp(16), dp(14));
+
+        StudyCanvasViews.MasteryRingView ring = new StudyCanvasViews.MasteryRingView(this);
+        ring.setProgress(ratio, t("Mastery"), StudyTheme.primary(lightTheme),
+                StudyTheme.mutedPillColor(lightTheme), StudyTheme.textPrimary(lightTheme));
+        masteryCard.addView(ring, new LinearLayout.LayoutParams(dp(96), dp(96)));
+        masteryCard.addView(spaceH(16));
+
+        LinearLayout ringRight = new LinearLayout(this);
+        ringRight.setOrientation(LinearLayout.VERTICAL);
+        ringRight.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+        TextView mTitle = new TextView(this);
+        mTitle.setText(tf("%d / %d mastered", mastered, total));
+        mTitle.setTextSize(16f);
+        mTitle.setTypeface(Typeface.DEFAULT_BOLD);
+        mTitle.setTextColor(StudyTheme.textPrimary(lightTheme));
+        ringRight.addView(mTitle);
+
+        TextView mSub = new TextView(this);
+        mSub.setText(tf("%d due to review", due));
+        mSub.setTextSize(12.5f);
+        mSub.setTextColor(StudyTheme.textMuted(lightTheme));
+        ringRight.addView(mSub);
+        ringRight.addView(spaceV(10));
+
+        LinearLayout ringActs = new LinearLayout(this);
+        ringActs.setOrientation(LinearLayout.HORIZONTAL);
+        ringActs.addView(compactActionBtn(R.drawable.ic_cards, t("Continue Study"), true, v -> {
+            currentPage = PAGE_STUDY;
+            studyMode = STUDY_FLASHCARDS;
+            flashIndex = 0;
+            flashFlipped = false;
+            rebuildUi();
+        }), new LinearLayout.LayoutParams(0, dp(40), 1.35f));
+        ringActs.addView(spaceH(8));
+        ringActs.addView(compactActionBtn(R.drawable.ic_timer, t("Pomodoro"), false, v -> {
+            currentPage = PAGE_STUDY;
+            studyMode = STUDY_POMODORO;
+            rebuildUi();
+        }), new LinearLayout.LayoutParams(0, dp(40), 1f));
+        ringRight.addView(ringActs);
+        masteryCard.addView(ringRight);
+        parent.addView(masteryCard);
+        parent.addView(spaceV(14));
+
+        // 4. Horizontal Gradient Course Cover Carousel (EdTech Mobile-Native)
+        if (!all.isEmpty()) {
+            LinearLayout cHdrRow = new LinearLayout(this);
+            cHdrRow.setOrientation(LinearLayout.HORIZONTAL);
+            cHdrRow.setGravity(Gravity.CENTER_VERTICAL);
+            TextView cHdr = new TextView(this);
+            cHdr.setText(t("Featured Decks"));
+            cHdr.setTextSize(13.5f);
+            cHdr.setTypeface(Typeface.DEFAULT_BOLD);
+            cHdr.setTextColor(StudyTheme.textPrimary(lightTheme));
+            cHdr.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+            cHdrRow.addView(cHdr);
+            TextView cHint = new TextView(this);
+            cHint.setText(t("Tap any cover to open"));
+            cHint.setTextSize(11.5f);
+            cHint.setTextColor(StudyTheme.textMuted(lightTheme));
+            cHdrRow.addView(cHint);
+            parent.addView(cHdrRow);
+            parent.addView(spaceV(8));
+
+            HorizontalScrollView coverScroll = new HorizontalScrollView(this);
+            coverScroll.setHorizontalScrollBarEnabled(false);
+            LinearLayout coverRow = new LinearLayout(this);
+            coverRow.setOrientation(LinearLayout.HORIZONTAL);
+            for (int i = 0; i < Math.min(all.size(), 8); i++) {
+                View coverCard = buildCourseCoverCard(all.get(i));
+                LinearLayout.LayoutParams clp = new LinearLayout.LayoutParams(dp(164), dp(188));
+                if (i > 0) clp.leftMargin = dp(10);
+                coverRow.addView(coverCard, clp);
+            }
+            coverScroll.addView(coverRow);
+            parent.addView(coverScroll);
+            parent.addView(spaceV(14));
+        }
+
+        // 5. Compact Search + Subject Filter Pills + Clean Notes List
         LinearLayout searchBar = new LinearLayout(this);
         searchBar.setOrientation(LinearLayout.HORIZONTAL);
         searchBar.setGravity(Gravity.CENTER_VERTICAL);
         searchBar.setBackground(StudyTheme.surface(this, 16, lightTheme, true));
-        searchBar.setPadding(dp(12), dp(4), dp(12), dp(4));
+        searchBar.setPadding(dp(12), dp(3), dp(12), dp(3));
         searchBar.addView(StudyTheme.vectorIcon(this, R.drawable.ic_search, 18, StudyTheme.textMuted(lightTheme)));
         searchBar.addView(spaceH(8));
 
@@ -407,96 +532,8 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         });
         searchBar.addView(searchEt, new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
         parent.addView(searchBar);
-        parent.addView(spaceV(12));
+        parent.addView(spaceV(10));
 
-        // 2. Asymmetric Bento Stats Row
-        LinearLayout bento = new LinearLayout(this);
-        bento.setOrientation(LinearLayout.HORIZONTAL);
-
-        // Left: Cobalt Mastery Hero Tile
-        LinearLayout heroTile = new LinearLayout(this);
-        heroTile.setOrientation(LinearLayout.VERTICAL);
-        heroTile.setBackground(StudyTheme.cobaltHero(this, 20));
-        heroTile.setPadding(dp(16), dp(14), dp(16), dp(14));
-        heroTile.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1.35f));
-
-        TextView hLbl = new TextView(this);
-        hLbl.setText(t("CARDS MASTERED"));
-        hLbl.setTextSize(10.5f);
-        hLbl.setLetterSpacing(0.08f);
-        hLbl.setTypeface(Typeface.DEFAULT_BOLD);
-        hLbl.setTextColor(Color.parseColor("#BFDBFE"));
-        heroTile.addView(hLbl);
-
-        int mastered = StudyStore.totalMasteredCards(all);
-        int total = StudyStore.totalCards(all);
-        TextView hVal = new TextView(this);
-        hVal.setText(mastered + " / " + total);
-        hVal.setTextSize(28f);
-        hVal.setTypeface(Typeface.DEFAULT_BOLD);
-        hVal.setTextColor(Color.WHITE);
-        heroTile.addView(hVal);
-        heroTile.addView(spaceV(8));
-
-        LinearLayout heroActs = new LinearLayout(this);
-        heroActs.setOrientation(LinearLayout.HORIZONTAL);
-        heroActs.addView(bentoMiniPill(t("Start Review"), true, v -> {
-            currentPage = PAGE_STUDY;
-            studyMode = STUDY_FLASHCARDS;
-            flashIndex = 0;
-            flashFlipped = false;
-            rebuildUi();
-        }));
-        heroActs.addView(spaceH(8));
-        heroActs.addView(bentoMiniPill(t("Pomodoro"), false, v -> {
-            currentPage = PAGE_STUDY;
-            studyMode = STUDY_POMODORO;
-            rebuildUi();
-        }));
-        heroTile.addView(heroActs);
-        bento.addView(heroTile);
-        bento.addView(spaceH(10));
-
-        // Right: Amber Streak & Review Due Tile
-        LinearLayout streakTile = new LinearLayout(this);
-        streakTile.setOrientation(LinearLayout.VERTICAL);
-        streakTile.setBackground(StudyTheme.amberBento(this, 20, lightTheme));
-        streakTile.setPadding(dp(14), dp(14), dp(14), dp(14));
-        streakTile.setClickable(true);
-        streakTile.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
-
-        TextView sLbl = new TextView(this);
-        sLbl.setText(t("STUDY STREAK"));
-        sLbl.setTextSize(10.5f);
-        sLbl.setLetterSpacing(0.06f);
-        sLbl.setTypeface(Typeface.DEFAULT_BOLD);
-        sLbl.setTextColor(StudyTheme.amberTxt(lightTheme));
-        streakTile.addView(sLbl);
-
-        TextView sVal = new TextView(this);
-        sVal.setText(tf("%d Days", StudyStore.getStreakDays(this)));
-        sVal.setTextSize(24f);
-        sVal.setTypeface(Typeface.DEFAULT_BOLD);
-        sVal.setTextColor(StudyTheme.textPrimary(lightTheme));
-        streakTile.addView(sVal);
-        streakTile.addView(spaceV(10));
-
-        TextView sSub = new TextView(this);
-        sSub.setText(tf("%d due to review", StudyStore.totalUnmasteredCards(all)));
-        sSub.setTextSize(11.5f);
-        sSub.setTypeface(Typeface.DEFAULT_BOLD);
-        sSub.setTextColor(StudyTheme.amberTxt(lightTheme));
-        streakTile.addView(sSub);
-        streakTile.setOnClickListener(v -> {
-            currentPage = PAGE_STUDY;
-            studyMode = STUDY_FLASHCARDS;
-            rebuildUi();
-        });
-        bento.addView(streakTile);
-        parent.addView(bento);
-        parent.addView(spaceV(12));
-
-        // 3. Subject Filter Pills
         HorizontalScrollView subScroll = new HorizontalScrollView(this);
         subScroll.setHorizontalScrollBarEnabled(false);
         LinearLayout subRow = new LinearLayout(this);
@@ -529,12 +566,130 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         }
         subScroll.addView(subRow);
         parent.addView(subScroll);
-        parent.addView(spaceV(12));
+        parent.addView(spaceV(10));
+
+        TextView listHdr = new TextView(this);
+        listHdr.setText(t("All Notes"));
+        listHdr.setTextSize(13.5f);
+        listHdr.setTypeface(Typeface.DEFAULT_BOLD);
+        listHdr.setTextColor(StudyTheme.textPrimary(lightTheme));
+        parent.addView(listHdr);
+        parent.addView(spaceV(8));
 
         deckListHost = new LinearLayout(this);
         deckListHost.setOrientation(LinearLayout.VERTICAL);
         parent.addView(deckListHost);
         populateDeckList();
+    }
+
+    private View buildWeekCalendarStrip() {
+        Calendar cal = Calendar.getInstance();
+        int dow = cal.get(Calendar.DAY_OF_WEEK); // Sun=1, Mon=2 .. Sat=7
+        int activeIdx = (dow == Calendar.SUNDAY) ? 6 : (dow - Calendar.MONDAY);
+        String[] labels = AppLang.isThai(this)
+                ? new String[]{ "จ", "อ", "พ", "พฤ", "ศ", "ส", "อา" }
+                : new String[]{ "M", "T", "W", "T", "F", "S", "S" };
+
+        Calendar startOfWeek = (Calendar) cal.clone();
+        startOfWeek.add(Calendar.DAY_OF_MONTH, -activeIdx);
+
+        LinearLayout strip = new LinearLayout(this);
+        strip.setOrientation(LinearLayout.HORIZONTAL);
+        strip.setGravity(Gravity.CENTER_VERTICAL);
+        strip.setBackground(StudyTheme.surface(this, 18, lightTheme, true));
+        strip.setPadding(dp(8), dp(8), dp(8), dp(8));
+
+        for (int i = 0; i < 7; i++) {
+            Calendar dCal = (Calendar) startOfWeek.clone();
+            dCal.add(Calendar.DAY_OF_MONTH, i);
+            int dayNum = dCal.get(Calendar.DAY_OF_MONTH);
+            boolean isToday = (i == activeIdx);
+
+            LinearLayout cell = new LinearLayout(this);
+            cell.setOrientation(LinearLayout.VERTICAL);
+            cell.setGravity(Gravity.CENTER);
+            cell.setPadding(dp(2), dp(6), dp(2), dp(6));
+            cell.setBackground(isToday ? StudyTheme.solidPill(this, 12, StudyTheme.primary(lightTheme)) : null);
+            cell.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
+
+            TextView wd = new TextView(this);
+            wd.setText(labels[i]);
+            wd.setTextSize(10.5f);
+            wd.setTypeface(Typeface.DEFAULT_BOLD);
+            wd.setTextColor(isToday ? Color.parseColor("#BFDBFE") : StudyTheme.textMuted(lightTheme));
+            cell.addView(wd);
+
+            TextView dn = new TextView(this);
+            dn.setText(String.valueOf(dayNum));
+            dn.setTextSize(13f);
+            dn.setTypeface(Typeface.DEFAULT_BOLD);
+            dn.setTextColor(isToday ? Color.WHITE : StudyTheme.textPrimary(lightTheme));
+            cell.addView(dn);
+
+            strip.addView(cell);
+        }
+        return strip;
+    }
+
+    private View buildCourseCoverCard(StudyModels.StudyDeck d) {
+        int cStart = StudyTheme.subjectColor(d.subject);
+        int cEnd = Color.rgb(
+                Math.max(12, Color.red(cStart) - 28),
+                Math.max(12, Color.green(cStart) - 28),
+                Math.max(24, Color.blue(cStart) - 10));
+        GradientDrawable grad = new GradientDrawable(GradientDrawable.Orientation.TL_BR, new int[]{ cStart, cEnd });
+        grad.setCornerRadius(dp(20));
+
+        LinearLayout card = new LinearLayout(this);
+        card.setOrientation(LinearLayout.VERTICAL);
+        card.setBackground(grad);
+        card.setPadding(dp(14), dp(14), dp(14), dp(14));
+        card.setElevation(dp(4));
+        card.setClickable(true);
+
+        TextView pill = new TextView(this);
+        pill.setText(t(d.subject));
+        pill.setTextSize(10.5f);
+        pill.setTypeface(Typeface.DEFAULT_BOLD);
+        pill.setTextColor(Color.WHITE);
+        GradientDrawable pillBg = new GradientDrawable();
+        pillBg.setCornerRadius(dp(10));
+        pillBg.setColor(Color.argb(58, 255, 255, 255));
+        pill.setBackground(pillBg);
+        pill.setPadding(dp(8), dp(3), dp(8), dp(3));
+        card.addView(pill, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT));
+        card.addView(spaceV(10));
+
+        TextView ttl = new TextView(this);
+        ttl.setText(d.title);
+        ttl.setTextSize(15.5f);
+        ttl.setTypeface(Typeface.SERIF, Typeface.BOLD);
+        ttl.setTextColor(Color.WHITE);
+        ttl.setMaxLines(3);
+        ttl.setEllipsize(TextUtils.TruncateAt.END);
+        ttl.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, 0, 1f));
+        card.addView(ttl);
+
+        TextView meta = new TextView(this);
+        meta.setText(tf("%d cards · %d mastered", d.cards.size(), d.masteredCount()));
+        meta.setTextSize(11f);
+        meta.setTextColor(Color.parseColor("#E0E7FF"));
+        card.addView(meta);
+        card.addView(spaceV(6));
+
+        FrameLayout barTrack = new FrameLayout(this);
+        GradientDrawable trBg = new GradientDrawable();
+        trBg.setCornerRadius(dp(4));
+        trBg.setColor(Color.argb(64, 255, 255, 255));
+        barTrack.setBackground(trBg);
+        int fillW = d.cards.isEmpty() ? dp(12) : Math.max(dp(14), Math.round(dp(134) * ((float) d.masteredCount() / d.cards.size())));
+        View barFill = new View(this);
+        barFill.setBackground(StudyTheme.solidPill(this, 4, Color.WHITE));
+        barTrack.addView(barFill, new FrameLayout.LayoutParams(fillW, dp(5)));
+        card.addView(barTrack, new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(5)));
+
+        card.setOnClickListener(v -> showDeckDetailDialog(d));
+        return card;
     }
 
     private View bentoMiniPill(String label, boolean highlight, View.OnClickListener click) {
@@ -904,7 +1059,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         progTv.setTextColor(flashFlipped ? Color.parseColor("#DBEAFE") : StudyTheme.textMuted(lightTheme));
         flipCard.addView(progTv);
 
-        parent.addView(flipCard);
+        parent.addView(wrapDeckStack(flipCard));
         parent.addView(spaceV(14));
 
         LinearLayout rateRow = new LinearLayout(this);
@@ -928,6 +1083,23 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
             rebuildUi();
         }), new LinearLayout.LayoutParams(0, dp(48), 1f));
         parent.addView(rateRow);
+    }
+
+    private View wrapDeckStack(View frontCard) {
+        FrameLayout stack = new FrameLayout(this);
+        View backCard = new View(this);
+        backCard.setBackground(StudyTheme.surface(this, 24, lightTheme, true));
+        backCard.setRotation(1.6f);
+        FrameLayout.LayoutParams blp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, dp(256));
+        blp.setMargins(dp(10), dp(12), dp(10), 0);
+        stack.addView(backCard, blp);
+
+        FrameLayout.LayoutParams flp = new FrameLayout.LayoutParams(
+                ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        flp.bottomMargin = dp(8);
+        stack.addView(frontCard, flp);
+        return stack;
     }
 
     private void startQuizForDeck(StudyModels.StudyDeck deck) {
@@ -1085,14 +1257,14 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         card.addView(modeLbl);
         card.addView(spaceV(12));
 
-        TextView clock = new TextView(this);
-        clock.setText(formatClock(pomoSecondsLeft));
-        clock.setTextSize(54f);
-        clock.setTypeface(Typeface.SERIF, Typeface.BOLD);
-        clock.setTextColor(StudyTheme.textPrimary(lightTheme));
-        pomoClockView = clock;
-        card.addView(clock);
-        card.addView(spaceV(18));
+        StudyCanvasViews.PomodoroDialView dial = new StudyCanvasViews.PomodoroDialView(this);
+        int totalSec = (pomoBreakMode ? 5 : 25) * 60;
+        int accCol = pomoBreakMode ? StudyTheme.sage(lightTheme) : StudyTheme.primary(lightTheme);
+        dial.setState(pomoSecondsLeft, totalSec, pomoBreakMode ? t("BREAK") : t("FOCUS"),
+                accCol, StudyTheme.mutedPillColor(lightTheme), StudyTheme.textPrimary(lightTheme));
+        pomoDialView = dial;
+        card.addView(dial, new LinearLayout.LayoutParams(dp(216), dp(216)));
+        card.addView(spaceV(16));
 
         LinearLayout presetRow = new LinearLayout(this);
         presetRow.setOrientation(LinearLayout.HORIZONTAL);
