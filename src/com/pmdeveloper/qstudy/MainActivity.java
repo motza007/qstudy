@@ -25,6 +25,7 @@ import android.view.Gravity;
 import android.view.View;
 import android.view.ViewGroup;
 import android.view.Window;
+import android.view.WindowManager;
 import android.widget.EditText;
 import android.widget.FrameLayout;
 import android.widget.HorizontalScrollView;
@@ -228,6 +229,8 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         FrameLayout root = new FrameLayout(this);
         root.setBackgroundColor(StudyTheme.bg(lightTheme));
         root.setFitsSystemWindows(true);
+        root.addView(new StudyCanvasViews.AuroraBackdropView(this, lightTheme),
+                new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, ViewGroup.LayoutParams.MATCH_PARENT));
 
         LinearLayout shell = new LinearLayout(this);
         shell.setOrientation(LinearLayout.VERTICAL);
@@ -345,7 +348,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         LinearLayout fab = new LinearLayout(this);
         fab.setOrientation(LinearLayout.HORIZONTAL);
         fab.setGravity(Gravity.CENTER);
-        fab.setBackground(StudyTheme.solidPill(this, 24, StudyTheme.LIGHT_COBALT));
+        fab.setBackground(StudyTheme.luminousPill(this, 24));
         fab.setPadding(dp(18), 0, dp(18), 0);
         fab.setElevation(dp(12));
         fab.setClickable(true);
@@ -434,6 +437,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         masteryCard.setOrientation(LinearLayout.HORIZONTAL);
         masteryCard.setGravity(Gravity.CENTER_VERTICAL);
         masteryCard.setBackground(StudyTheme.surface(this, 22, lightTheme, true));
+        masteryCard.setElevation(dp(4));
         masteryCard.setPadding(dp(16), dp(14), dp(16), dp(14));
 
         StudyCanvasViews.MasteryRingView ring = new StudyCanvasViews.MasteryRingView(this);
@@ -608,6 +612,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         strip.setOrientation(LinearLayout.HORIZONTAL);
         strip.setGravity(Gravity.CENTER_VERTICAL);
         strip.setBackground(StudyTheme.surface(this, 18, lightTheme, true));
+        strip.setElevation(dp(3));
         strip.setPadding(dp(8), dp(8), dp(8), dp(8));
 
         for (int i = 0; i < 7; i++) {
@@ -620,7 +625,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
             cell.setOrientation(LinearLayout.VERTICAL);
             cell.setGravity(Gravity.CENTER);
             cell.setPadding(dp(2), dp(6), dp(2), dp(6));
-            cell.setBackground(isToday ? StudyTheme.solidPill(this, 12, StudyTheme.primary(lightTheme)) : null);
+            cell.setBackground(isToday ? StudyTheme.luminousPill(this, 12) : null);
             cell.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.WRAP_CONTENT, 1f));
 
             TextView wd = new TextView(this);
@@ -1330,12 +1335,26 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         return String.format(Locale.US, "%02d:%02d", m, s);
     }
 
+    private void styleModalWindow(Dialog dlg, int maxWidthDp) {
+        Window w = dlg.getWindow();
+        if (w == null) return;
+        w.setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
+        w.addFlags(WindowManager.LayoutParams.FLAG_DIM_BEHIND);
+        w.setDimAmount(0.76f);
+        if (Build.VERSION.SDK_INT >= 31) {
+            w.setBackgroundBlurRadius(dp(22));
+        }
+        int wPx = Math.min(dp(maxWidthDp), getResources().getDisplayMetrics().widthPixels - dp(24));
+        w.setLayout(wPx, ViewGroup.LayoutParams.WRAP_CONTENT);
+    }
+
     private void showScanChooserSheet() {
         Dialog dlg = new Dialog(this);
         dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet = new LinearLayout(this);
         sheet.setOrientation(LinearLayout.VERTICAL);
-        sheet.setBackground(StudyTheme.surface(this, 22, lightTheme, false));
+        sheet.setBackground(StudyTheme.modalSurface(this, 22, lightTheme));
+        sheet.setElevation(dp(16));
         sheet.setPadding(dp(18), dp(18), dp(18), dp(18));
 
         TextView title = new TextView(this);
@@ -1356,11 +1375,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         }));
 
         dlg.setContentView(sheet);
-        if (dlg.getWindow() != null) {
-            dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            dlg.getWindow().setLayout(Math.min(dp(380), getResources().getDisplayMetrics().widthPixels - dp(28)),
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
+        styleModalWindow(dlg, 380);
         dlg.show();
     }
 
@@ -1370,7 +1385,8 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
 
         LinearLayout outer = new LinearLayout(this);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackground(StudyTheme.surface(this, 22, lightTheme, false));
+        outer.setBackground(StudyTheme.modalSurface(this, 22, lightTheme));
+        outer.setElevation(dp(16));
         outer.setPadding(dp(16), dp(16), dp(16), dp(16));
 
         ScrollView sv = new ScrollView(this);
@@ -1458,7 +1474,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         for (StudyModels.Flashcard c : d.cards) {
             LinearLayout fRow = new LinearLayout(this);
             fRow.setOrientation(LinearLayout.VERTICAL);
-            fRow.setBackground(StudyTheme.surface(this, 12, lightTheme, true));
+            fRow.setBackground(StudyTheme.modalInput(this, 12, lightTheme));
             fRow.setPadding(dp(10), dp(8), dp(10), dp(8));
             TextView qT = new TextView(this);
             qT.setText(c.front);
@@ -1517,13 +1533,9 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         outer.addView(bot);
 
         dlg.setContentView(outer);
-        if (dlg.getWindow() != null) {
-            dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            int maxW = Math.min(dp(395), getResources().getDisplayMetrics().widthPixels - dp(24));
-            int maxH = Math.round(getResources().getDisplayMetrics().heightPixels * 0.88f);
-            dlg.getWindow().setLayout(maxW, ViewGroup.LayoutParams.WRAP_CONTENT);
-            sv.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.min(maxH - dp(105), dp(510))));
-        }
+        styleModalWindow(dlg, 395);
+        int maxH = Math.round(getResources().getDisplayMetrics().heightPixels * 0.88f);
+        sv.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.min(maxH - dp(105), dp(510))));
         dlg.show();
     }
 
@@ -1532,7 +1544,8 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout outer = new LinearLayout(this);
         outer.setOrientation(LinearLayout.VERTICAL);
-        outer.setBackground(StudyTheme.surface(this, 22, lightTheme, false));
+        outer.setBackground(StudyTheme.modalSurface(this, 22, lightTheme));
+        outer.setElevation(dp(16));
         outer.setPadding(dp(16), dp(16), dp(16), dp(16));
 
         TextView title = new TextView(this);
@@ -1624,13 +1637,9 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         outer.addView(actionButton(R.drawable.ic_close, t("Cancel"), false, v -> dlg.dismiss()));
 
         dlg.setContentView(outer);
-        if (dlg.getWindow() != null) {
-            dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            int maxW = Math.min(dp(395), getResources().getDisplayMetrics().widthPixels - dp(24));
-            int maxH = Math.round(getResources().getDisplayMetrics().heightPixels * 0.85f);
-            dlg.getWindow().setLayout(maxW, ViewGroup.LayoutParams.WRAP_CONTENT);
-            sv.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.min(maxH - dp(155), dp(390))));
-        }
+        styleModalWindow(dlg, 395);
+        int maxH = Math.round(getResources().getDisplayMetrics().heightPixels * 0.85f);
+        sv.setLayoutParams(new LinearLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, Math.min(maxH - dp(155), dp(390))));
         dlg.show();
     }
 
@@ -1639,7 +1648,8 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(StudyTheme.surface(this, 22, lightTheme, false));
+        box.setBackground(StudyTheme.modalSurface(this, 22, lightTheme));
+        box.setElevation(dp(16));
         box.setPadding(dp(18), dp(18), dp(18), dp(18));
 
         TextView title = new TextView(this);
@@ -1673,11 +1683,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         box.addView(actionButton(R.drawable.ic_close, t("Cancel"), false, v -> dlg.dismiss()));
 
         dlg.setContentView(box);
-        if (dlg.getWindow() != null) {
-            dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            dlg.getWindow().setLayout(Math.min(dp(380), getResources().getDisplayMetrics().widthPixels - dp(24)),
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
+        styleModalWindow(dlg, 380);
         dlg.show();
     }
 
@@ -1745,7 +1751,8 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout sheet = new LinearLayout(this);
         sheet.setOrientation(LinearLayout.VERTICAL);
-        sheet.setBackground(StudyTheme.surface(this, 22, lightTheme, false));
+        sheet.setBackground(StudyTheme.modalSurface(this, 22, lightTheme));
+        sheet.setElevation(dp(16));
         sheet.setPadding(dp(18), dp(16), dp(18), dp(18));
 
         TextView title = new TextView(this);
@@ -1807,11 +1814,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         sheet.addView(engineCard);
 
         dlg.setContentView(sheet);
-        if (dlg.getWindow() != null) {
-            dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            dlg.getWindow().setLayout(Math.min(dp(380), getResources().getDisplayMetrics().widthPixels - dp(28)),
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
+        styleModalWindow(dlg, 380);
         dlg.show();
     }
 
@@ -1820,7 +1823,8 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         dlg.requestWindowFeature(Window.FEATURE_NO_TITLE);
         LinearLayout box = new LinearLayout(this);
         box.setOrientation(LinearLayout.VERTICAL);
-        box.setBackground(StudyTheme.surface(this, 22, lightTheme, false));
+        box.setBackground(StudyTheme.modalSurface(this, 22, lightTheme));
+        box.setElevation(dp(16));
         box.setPadding(dp(18), dp(18), dp(18), dp(18));
 
         String price = ProEntitlementManager.getDisplayPrice(this);
@@ -1862,11 +1866,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         box.addView(actionButton(R.drawable.ic_close, t("Close"), false, v -> dlg.dismiss()));
 
         dlg.setContentView(box);
-        if (dlg.getWindow() != null) {
-            dlg.getWindow().setBackgroundDrawable(new ColorDrawable(Color.TRANSPARENT));
-            dlg.getWindow().setLayout(Math.min(dp(380), getResources().getDisplayMetrics().widthPixels - dp(24)),
-                    ViewGroup.LayoutParams.WRAP_CONTENT);
-        }
+        styleModalWindow(dlg, 380);
         dlg.show();
     }
 
@@ -2019,7 +2019,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         et.setTextSize(14f);
         et.setTextColor(StudyTheme.textPrimary(lightTheme));
         et.setHintTextColor(StudyTheme.textMuted(lightTheme));
-        et.setBackground(StudyTheme.surface(this, 12, lightTheme, true));
+        et.setBackground(StudyTheme.modalInput(this, 12, lightTheme));
         et.setPadding(dp(12), dp(10), dp(12), dp(10));
         return et;
     }
@@ -2028,7 +2028,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         LinearLayout b = new LinearLayout(this);
         b.setOrientation(LinearLayout.HORIZONTAL);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(primary ? StudyTheme.solidPill(this, 12, StudyTheme.LIGHT_COBALT) : StudyTheme.mutedPill(this, 12, lightTheme));
+        b.setBackground(primary ? StudyTheme.luminousPill(this, 12) : StudyTheme.mutedPill(this, 12, lightTheme));
         b.setPadding(dp(8), dp(8), dp(8), dp(8));
         b.addView(StudyTheme.vectorIcon(this, iconRes, 15, primary ? Color.WHITE : StudyTheme.textPrimary(lightTheme)));
         TextView tv = new TextView(this);
@@ -2049,7 +2049,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         LinearLayout b = new LinearLayout(this);
         b.setOrientation(LinearLayout.HORIZONTAL);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(primary ? StudyTheme.solidPill(this, 14, StudyTheme.LIGHT_COBALT) : StudyTheme.mutedPill(this, 14, lightTheme));
+        b.setBackground(primary ? StudyTheme.luminousPill(this, 14) : StudyTheme.mutedPill(this, 14, lightTheme));
         b.setPadding(dp(12), dp(11), dp(12), dp(11));
         b.addView(StudyTheme.vectorIcon(this, iconRes, 18, primary ? Color.WHITE : StudyTheme.textPrimary(lightTheme)));
         TextView tv = new TextView(this);
@@ -2071,7 +2071,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         tv.setTypeface(Typeface.DEFAULT_BOLD);
         tv.setGravity(Gravity.CENTER);
         tv.setPadding(dp(12), dp(9), dp(12), dp(9));
-        tv.setBackground(active ? StudyTheme.solidPill(this, 14, StudyTheme.LIGHT_COBALT) : StudyTheme.mutedPill(this, 14, lightTheme));
+        tv.setBackground(active ? StudyTheme.luminousPill(this, 14) : StudyTheme.mutedPill(this, 14, lightTheme));
         tv.setTextColor(active ? Color.WHITE : StudyTheme.textPrimary(lightTheme));
         if (click != null) tv.setOnClickListener(click);
         return tv;
