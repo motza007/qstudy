@@ -326,18 +326,18 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         bar.setOrientation(LinearLayout.HORIZONTAL);
         bar.setGravity(Gravity.CENTER_VERTICAL);
         bar.setBackground(StudyTheme.floatingDockBg(this, lightTheme));
-        bar.setPadding(dp(12), dp(8), dp(12), dp(8));
+        bar.setPadding(dp(8), dp(6), dp(8), dp(6));
         bar.setElevation(dp(8));
 
         bar.addView(dockTab(R.drawable.ic_book, t("Library"), currentPage == PAGE_LIBRARY, () -> {
             if (currentPage != PAGE_LIBRARY) { currentPage = PAGE_LIBRARY; rebuildUi(); }
         }));
-        bar.addView(spaceH(dp(34)));
+        bar.addView(spaceH(132));
         bar.addView(dockTab(R.drawable.ic_cards, t("Study"), currentPage == PAGE_STUDY, () -> {
             if (currentPage != PAGE_STUDY) { currentPage = PAGE_STUDY; rebuildUi(); }
         }));
 
-        FrameLayout.LayoutParams barLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(58));
+        FrameLayout.LayoutParams barLp = new FrameLayout.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, dp(62));
         barLp.gravity = Gravity.BOTTOM;
         barLp.topMargin = dp(10);
         container.addView(bar, barLp);
@@ -372,13 +372,24 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         tab.setClickable(true);
         tab.setLayoutParams(new LinearLayout.LayoutParams(0, ViewGroup.LayoutParams.MATCH_PARENT, 1f));
         int col = active ? StudyTheme.primary(lightTheme) : StudyTheme.textMuted(lightTheme);
-        tab.addView(StudyTheme.vectorIcon(this, iconRes, 20, col));
+        ImageView iv = StudyTheme.vectorIcon(this, iconRes, 20, col);
+        LinearLayout.LayoutParams ilp = new LinearLayout.LayoutParams(dp(20), dp(20));
+        ilp.gravity = Gravity.CENTER_HORIZONTAL;
+        tab.addView(iv, ilp);
+
         TextView tv = new TextView(this);
         tv.setText(label);
         tv.setTextSize(11f);
+        tv.setSingleLine(true);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
+        tv.setGravity(Gravity.CENTER);
         tv.setTypeface(active ? Typeface.DEFAULT_BOLD : Typeface.DEFAULT);
         tv.setTextColor(col);
-        tab.addView(tv);
+        LinearLayout.LayoutParams tlp = new LinearLayout.LayoutParams(
+                ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+        tlp.gravity = Gravity.CENTER_HORIZONTAL;
+        tlp.topMargin = dp(2);
+        tab.addView(tv, tlp);
         tab.setOnClickListener(v -> onTap.run());
         return tab;
     }
@@ -457,13 +468,13 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
             flashIndex = 0;
             flashFlipped = false;
             rebuildUi();
-        }), new LinearLayout.LayoutParams(0, dp(40), 1.35f));
+        }), new LinearLayout.LayoutParams(0, dp(40), 1.25f));
         ringActs.addView(spaceH(8));
         ringActs.addView(compactActionBtn(R.drawable.ic_timer, t("Pomodoro"), false, v -> {
             currentPage = PAGE_STUDY;
             studyMode = STUDY_POMODORO;
             rebuildUi();
-        }), new LinearLayout.LayoutParams(0, dp(40), 1f));
+        }), new LinearLayout.LayoutParams(0, dp(40), 1.05f));
         ringRight.addView(ringActs);
         masteryCard.addView(ringRight);
         parent.addView(masteryCard);
@@ -615,16 +626,24 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
             TextView wd = new TextView(this);
             wd.setText(labels[i]);
             wd.setTextSize(10.5f);
+            wd.setGravity(Gravity.CENTER);
             wd.setTypeface(Typeface.DEFAULT_BOLD);
             wd.setTextColor(isToday ? Color.parseColor("#BFDBFE") : StudyTheme.textMuted(lightTheme));
-            cell.addView(wd);
+            LinearLayout.LayoutParams wlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            wlp.gravity = Gravity.CENTER_HORIZONTAL;
+            cell.addView(wd, wlp);
 
             TextView dn = new TextView(this);
             dn.setText(String.valueOf(dayNum));
             dn.setTextSize(13f);
+            dn.setGravity(Gravity.CENTER);
             dn.setTypeface(Typeface.DEFAULT_BOLD);
             dn.setTextColor(isToday ? Color.WHITE : StudyTheme.textPrimary(lightTheme));
-            cell.addView(dn);
+            LinearLayout.LayoutParams dlp = new LinearLayout.LayoutParams(
+                    ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);
+            dlp.gravity = Gravity.CENTER_HORIZONTAL;
+            cell.addView(dn, dlp);
 
             strip.addView(cell);
         }
@@ -2014,8 +2033,9 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         b.addView(StudyTheme.vectorIcon(this, iconRes, 15, primary ? Color.WHITE : StudyTheme.textPrimary(lightTheme)));
         TextView tv = new TextView(this);
         tv.setText(label);
-        tv.setTextSize(12f);
+        tv.setTextSize(11.5f);
         tv.setSingleLine(true);
+        tv.setEllipsize(TextUtils.TruncateAt.END);
         tv.setTypeface(Typeface.DEFAULT_BOLD);
         tv.setTextColor(primary ? Color.WHITE : StudyTheme.textPrimary(lightTheme));
         LinearLayout.LayoutParams lp = new LinearLayout.LayoutParams(ViewGroup.LayoutParams.WRAP_CONTENT, ViewGroup.LayoutParams.WRAP_CONTENT);

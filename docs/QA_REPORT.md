@@ -1,30 +1,19 @@
-# QStudy QA & Product-Value Report (`docs/QA_REPORT.md`)
+# QStudy QA & Live Visual Report (`docs/QA_REPORT.md`)
 
 **Package ID:** `com.pmdeveloper.qstudy`  
-**Version:** `1.1.0` (`versionCode 2`)  
+**Version:** `1.1.1` (`versionCode 3`)  
 **Date:** 2026-12-06  
 **Verdict:** `PASS`
 
-## 1. KAIZEN-018 EdTech Mobile-Native Redesign (`v1.1.0`)
-- Verified zero recycling of prior app skeletons (`P2-VISUAL-THEME` clean):
-  - **7-Day Horizontal Study Calendar Strip** highlighting active weekday.
-  - **Custom `Canvas` Circular Mastery Ring (`StudyCanvasViews.MasteryRingView`)** + `Continue Study` / `Pomodoro` pills.
-  - **Horizontal Gradient Subject Cover Carousel** (`Science`, `Math`, `History`, `Language`, `Exam`, `General`).
-  - **2-Layer Tactile Flashcard Stack (`wrapDeckStack`)** & **Custom `Canvas` Circular Pomodoro Dial (`StudyCanvasViews.PomodoroDialView`)**.
-- Visually inspected updated EN/TH Play Store assets (`en/01-library.png`, `th/01-library.png`, `th/03-quiz-pomodoro.png`) confirming crisp typography, zero clipping, and pastel badge contrast.
+## 1. Live Real-Device Visual Fix & Inspection (`SM-G770F` Unlocked)
+- **Live Screenshot:** `docs/qa_qstudy_v111_live.png` (`213,365 bytes`, inspected visually on unlocked `SM-G770F`).
+- **Fixes Applied & Verified on Hardware:**
+  - Fixed `LinearLayout` `WRAP_CONTENT` + `Gravity.CENTER` alignment on `dockTab` icons & labels and replaced double-`dp` dock spacer with `spaceH(132)`, eliminating label-icon offset and `+ สแกนโน้ต` overlap.
+  - Centered `buildWeekCalendarStrip()` day names and numbers inside every calendar pill.
+  - Adjusted `Continue Study` / `Pomodoro` action button weights (`1.25f` / `1.05f`) so `จับเวลาอ่าน` displays cleanly.
 
-## 2. Host Unit Tests (`HostStudyAnalyzerTest`)
-- **Result:** `12/12` passed (`failed=0`) — pure-Java Thai/EN OCR+NLP note parsing, flashcard generation, Markdown/Anki CSV export, and `KAIZEN-016` clean plain-text sanitization verified.
-
-## 3. Release Packaging & 16 KB ELF Alignment
-- **Gradle Build:** `gradle bundleRelease assembleRelease --no-daemon` -> `BUILD SUCCESSFUL in 28s` (`55 actionable tasks`).
-- **Signed AAB (`build/outputs/bundle/release/qstudy-release.aab`, `29.65 MB`):** `jarsigner -verify` -> `jar verified.`
-- **Signed APK (`build/outputs/apk/release/qstudy-release.apk`, `29.84 MB`):** `apksigner verify` -> `Signer #1 certificate SHA-256 digest: a845e8737decbfb5b53e85a5ef20cfc1ff426db7e1eb246f1ea2a0c5ca4a7b98`.
-- **16 KB Alignment:** `zipalign -c -P 16 4` -> `exit 0`.
-- **Manifest Badging (`aapt2 dump badging`):** `package: name='com.pmdeveloper.qstudy' versionCode='2' versionName='1.1.0'`, `targetSdkVersion:'36'`, `native-code: 'arm64-v8a'`, minimal 4 permissions.
-
-## 4. Real-Device Verification (`SM-G770F` / `RF8N30L7JBE`)
-- **ADB Install:** `Performing Streamed Install -> Success`
-- **Activity Cold Launch:** `am start -W -n com.pmdeveloper.qstudy/.MainActivity` -> `Status: ok` (`LaunchState: COLD`, `TotalTime: 867`, `WaitTime: 933`)
-- **Native Engine Logcat:** `12-06 15:11:53.138 27284 27366 I QStudyAI: nativeLoadText rc=0 nativeLoadNlp rc=0`
-- **Crash Buffer (`logcat -d -b crash`):** `0` crashes recorded.
+## 2. Host Unit Tests & Packaging
+- **HostStudyAnalyzerTest:** `12/12` passed (`failed=0`).
+- **Signed AAB (`build/outputs/bundle/release/qstudy-release.aab`):** `jarsigner -verify` -> `jar verified.`
+- **Signed APK (`build/outputs/apk/release/qstudy-release.apk`):** `zipalign -c -P 16 4` -> `exit 0`, `versionCode='3' versionName='1.1.1'`, `targetSdkVersion:'36'`.
+- **SM-G770F Runtime:** `LaunchState: COLD` (`TotalTime: 712`), `12-06 15:21:02.016 I QStudyAI: nativeLoadText rc=0 nativeLoadNlp rc=0`, `0` crashes in `logcat -b crash`.

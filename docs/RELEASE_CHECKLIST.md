@@ -2,7 +2,7 @@
 
 - **App Name:** QStudy: Offline Notes, Flashcards & Practice Quiz
 - **Package ID:** `com.pmdeveloper.qstudy`
-- **Version:** `1.1.0` (`versionCode 2`)
+- **Version:** `1.1.1` (`versionCode 3`)
 - **Play Console Account:** `PM.Developer` (`4674917186032183887`)
 - **GitHub Repository:** `https://github.com/motza007/qstudy`
 - **Privacy Policy Gist:** `https://gist.github.com/motza007/bee918020e87f0ac01a3fb79058acdfd`
