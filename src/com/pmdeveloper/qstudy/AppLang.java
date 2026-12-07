@@ -130,13 +130,16 @@ public final class AppLang {
                 "อัปเกรดการเรียนแบบออฟไลน์ — สแกนชีทไม่จำกัด สร้างแฟลชการ์ด ควิซ 4 ตัวเลือก และส่งออก Anki/Markdown");
         m.put("Unlimited daily note & textbook scans (Thai + English)", "สแกนสมุดจดและหนังสือเรียนได้ไม่จำกัดต่อวัน (ไทย + อังกฤษ)");
         m.put("1-tap Share Summary PNG for LINE, Markdown (.md) & Anki (.csv)", "แชร์ภาพสรุปส่งเข้า LINE และส่งออกไฟล์ Markdown (.md) / Anki (.csv)");
-        m.put("100% private offline exam prep with zero ads or cloud tracking", "เตรียมสอบเป็นส่วนตัว 100% ไม่มีโฆษณาคั่นกวนสมาธิ");
+        m.put("Ad-free forever — 100% private offline exam prep", "เตรียมสอบออฟไลน์เป็นส่วนตัว 100% ไร้โฆษณาถาวร");
         m.put("Unlock Forever (%s)", "ปลดล็อกถาวร (%s)");
         m.put("Checking Play Store...", "กำลังเชื่อมต่อ Google Play...");
         m.put("Purchase completed — QStudy Pro is active!", "ชำระเงินสำเร็จ — เปิดใช้งาน QStudy Pro แล้ว!");
         m.put("Purchase restored — QStudy Pro is active!", "กู้คืนสิทธิ์สำเร็จ — QStudy Pro พร้อมใช้งาน!");
         m.put("No previous QStudy Pro purchase found on this Google account", "ไม่พบประวัติการซื้อ QStudy Pro ในบัญชี Google นี้");
         m.put("Play Store unavailable offline — check connection to buy or restore", "ไม่สามารถเชื่อมต่อ Google Play — ตรวจสอบอินเทอร์เน็ตเมื่อซื้อหรือกู้คืนสิทธิ์");
+        m.put("Watch Ad for +2 Free Credits", "ดูโฆษณาสั้น รับเพิ่ม +2 ครั้งฟรี");
+        m.put("Earned +2 free credits!", "รับสิทธิ์เพิ่มฟรี +2 ครั้งแล้ว!");
+        m.put("Ad loading... please try again in a moment", "กำลังโหลดโฆษณา กรุณาลองอีกครั้งสักครู่");
         m.put("Camera permission is required to scan a study note", "ต้องอนุญาตใช้กล้องก่อนถ่ายรูปสมุดจด");
         m.put("Could not read note image", "ไม่สามารถอ่านรูปโน้ตได้");
         m.put("Ready to study today?", "พร้อมทบทวนวันนี้หรือยัง?");

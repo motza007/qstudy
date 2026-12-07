@@ -10,6 +10,7 @@ import android.graphics.BitmapFactory;
 import android.graphics.Color;
 import android.graphics.Typeface;
 import android.graphics.drawable.ColorDrawable;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
 import android.net.Uri;
 import android.os.Build;
@@ -105,6 +106,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
     private long nativeHandle = 0L;
     private QStudyModelManager modelManager;
     private ProEntitlementManager proManager;
+    private AdMobRewardedManager adMobManager;
     private final ExecutorService executor = Executors.newSingleThreadExecutor();
     private Uri pendingCameraUri;
 
@@ -140,6 +142,9 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         lightTheme = getSharedPreferences(PREFS, MODE_PRIVATE).getBoolean(KEY_LIGHT, true);
         modelManager = new QStudyModelManager(this);
         proManager = new ProEntitlementManager(this, this);
+        if (!ProEntitlementManager.isPro(this)) {
+            adMobManager = new AdMobRewardedManager(this);
+        }
 
         applySystemBars();
         rebuildUi();
@@ -1222,7 +1227,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
             LinearLayout optRow = new LinearLayout(this);
             optRow.setOrientation(LinearLayout.HORIZONTAL);
             optRow.setGravity(Gravity.CENTER_VERTICAL);
-            GradientDrawable bg = StudyTheme.surface(this, 14, lightTheme, true);
+            Drawable bg = StudyTheme.surface(this, 14, lightTheme, true);
             int txtCol = StudyTheme.textPrimary(lightTheme);
             if (quizAnswered) {
                 if (isCorrect) {
@@ -1782,6 +1787,18 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
 
         boolean isPro = ProEntitlementManager.isPro(this);
         String price = ProEntitlementManager.getDisplayPrice(this);
+        if (!isPro) {
+            sheet.addView(actionButton(R.drawable.ic_play, t("Watch Ad for +2 Free Credits"), false, v -> {
+                dlg.dismiss();
+                if (adMobManager == null) adMobManager = new AdMobRewardedManager(this);
+                adMobManager.showRewardedAd(this, () -> {
+                    DailyQuotaManager.grantBonus(this, 2);
+                    rebuildUi();
+                    Toast.makeText(this, t("Earned +2 free credits!"), Toast.LENGTH_LONG).show();
+                }, msg -> Toast.makeText(this, msg, Toast.LENGTH_SHORT).show());
+            }));
+            sheet.addView(spaceV(8));
+        }
         sheet.addView(actionButton(R.drawable.ic_crown,
                 isPro ? t("QStudy Pro Active (Unlimited)") : tf("Unlock QStudy Pro (%s Lifetime)", price),
                 !isPro, v -> { dlg.dismiss(); if (!isPro) showProPaywallDialog(); }));
@@ -1846,7 +1863,7 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         String[] perks = {
                 t("Unlimited daily note & textbook scans (Thai + English)"),
                 t("1-tap Share Summary PNG for LINE, Markdown (.md) & Anki (.csv)"),
-                t("100% private offline exam prep with zero ads or cloud tracking")
+                t("Ad-free forever — 100% private offline exam prep")
         };
         for (String pk : perks) {
             TextView pt = new TextView(this);
@@ -1857,7 +1874,16 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
             box.addView(pt);
         }
         box.addView(spaceV(14));
-
+        box.addView(actionButton(R.drawable.ic_play, t("Watch Ad for +2 Free Credits"), false, v -> {
+            dlg.dismiss();
+            if (adMobManager == null) adMobManager = new AdMobRewardedManager(this);
+            adMobManager.showRewardedAd(this, () -> {
+                DailyQuotaManager.grantBonus(this, 2);
+                rebuildUi();
+                Toast.makeText(this, t("Earned +2 free credits!"), Toast.LENGTH_LONG).show();
+            }, msg -> Toast.makeText(this, msg, Toast.LENGTH_SHORT).show());
+        }));
+        box.addView(spaceV(8));
         box.addView(actionButton(R.drawable.ic_crown, tf("Unlock Forever (%s)", price), true, v -> {
             dlg.dismiss();
             proManager.launchPurchase();
@@ -2049,8 +2075,11 @@ public class MainActivity extends Activity implements ProEntitlementManager.List
         LinearLayout b = new LinearLayout(this);
         b.setOrientation(LinearLayout.HORIZONTAL);
         b.setGravity(Gravity.CENTER);
-        b.setBackground(primary ? StudyTheme.luminousPill(this, 14) : StudyTheme.mutedPill(this, 14, lightTheme));
-        b.setPadding(dp(12), dp(11), dp(12), dp(11));
+        b.setMinimumHeight(dp(48));
+        b.setBackground(primary ? StudyTheme.luminousPill(this, 22) : StudyTheme.mutedPill(this, 22, lightTheme));
+        StudyTheme.applyButtonDepth(b, primary, lightTheme);
+        StudyTheme.attachPressScale(b);
+        b.setPadding(dp(14), dp(12), dp(14), dp(12));
         b.addView(StudyTheme.vectorIcon(this, iconRes, 18, primary ? Color.WHITE : StudyTheme.textPrimary(lightTheme)));
         TextView tv = new TextView(this);
         tv.setText(label);

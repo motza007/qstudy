@@ -3,7 +3,12 @@ package com.pmdeveloper.qstudy;
 import android.content.Context;
 import android.graphics.Color;
 import android.graphics.PorterDuff;
+import android.graphics.drawable.Drawable;
 import android.graphics.drawable.GradientDrawable;
+import android.graphics.drawable.LayerDrawable;
+import android.os.Build;
+import android.view.MotionEvent;
+import android.view.View;
 import android.widget.ImageView;
 import android.widget.LinearLayout;
 
@@ -64,81 +69,106 @@ public final class StudyTheme {
         return Color.parseColor("#4F46E5");
     }
 
-    /** Frosted translucent Liquid Glass card with luminous specular rim border. */
-    public static GradientDrawable surface(Context ctx, int radiusDp, boolean light, boolean bordered) {
+    /** Smooth Figma borderless layered frosted surface (no hard stroke border). */
+    private static Drawable smoothLayered(Context ctx, int radiusDp, GradientDrawable.Orientation orient, int[] fills, int topSheen) {
+        int r = dp(ctx, radiusDp);
+        GradientDrawable body = new GradientDrawable(orient, fills);
+        body.setCornerRadius(r);
+        GradientDrawable sheen = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                new int[]{ topSheen, Color.TRANSPARENT, Color.TRANSPARENT });
+        sheen.setCornerRadius(r);
+        return new LayerDrawable(new Drawable[]{ body, sheen });
+    }
+
+    /** Frosted translucent 3D Liquid Glass card (borderless). */
+    public static Drawable surface(Context ctx, int radiusDp, boolean light, boolean bordered) {
         int[] fills = light
-                ? new int[]{ Color.parseColor("#CEFFFFFF"), Color.parseColor("#94FFFFFF") }
-                : new int[]{ Color.parseColor("#32FFFFFF"), Color.parseColor("#18FFFFFF") };
-        GradientDrawable gd = new GradientDrawable(GradientDrawable.Orientation.TL_BR, fills);
-        gd.setCornerRadius(dp(ctx, radiusDp));
-        gd.setStroke(Math.max(2, dp(ctx, 1)), border(light));
-        return gd;
+                ? new int[]{ Color.parseColor("#ECFFFFFF"), Color.parseColor("#CCF3F2FF"), Color.parseColor("#BBE6EAFF") }
+                : new int[]{ Color.parseColor("#38FFFFFF"), Color.parseColor("#24FFFFFF"), Color.parseColor("#18FFFFFF") };
+        return smoothLayered(ctx, Math.max(radiusDp, 16), GradientDrawable.Orientation.TOP_BOTTOM,
+                fills, light ? Color.parseColor("#6EFFFFFF") : Color.parseColor("#28FFFFFF"));
     }
 
     /** High-opacity frosted modal surface so background screen text NEVER bleeds through Dialogs (KAIZEN-019). */
-    public static GradientDrawable modalSurface(Context ctx, int radiusDp, boolean light) {
+    public static Drawable modalSurface(Context ctx, int radiusDp, boolean light) {
         int[] fills = light
-                ? new int[]{ Color.parseColor("#FAFFFFFF"), Color.parseColor("#F2F4F7FE") }
-                : new int[]{ Color.parseColor("#F50F172A"), Color.parseColor("#F2172038") };
-        GradientDrawable gd = new GradientDrawable(GradientDrawable.Orientation.TL_BR, fills);
-        gd.setCornerRadius(dp(ctx, radiusDp));
-        gd.setStroke(Math.max(2, dp(ctx, 1)), light ? Color.parseColor("#D8E2F3") : Color.parseColor("#55FFFFFF"));
-        return gd;
+                ? new int[]{ Color.parseColor("#FAFFFFFF"), Color.parseColor("#F5F4F2FF"), Color.parseColor("#F2ECEBFF") }
+                : new int[]{ Color.parseColor("#F811182D"), Color.parseColor("#F6172038"), Color.parseColor("#F4131B30") };
+        return smoothLayered(ctx, Math.max(radiusDp, 24), GradientDrawable.Orientation.TOP_BOTTOM,
+                fills, light ? Color.parseColor("#58FFFFFF") : Color.parseColor("#22FFFFFF"));
     }
 
-    /** Clean high-contrast input surface inside modal dialogs. */
+    /** Clean high-contrast input surface inside modal dialogs (borderless). */
     public static GradientDrawable modalInput(Context ctx, int radiusDp, boolean light) {
-        GradientDrawable gd = new GradientDrawable();
+        GradientDrawable gd = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM,
+                light
+                        ? new int[]{ Color.parseColor("#EEF1FA"), Color.parseColor("#F7F9FF") }
+                        : new int[]{ Color.parseColor("#EE1E293B"), Color.parseColor("#EE26334A") });
         gd.setCornerRadius(dp(ctx, radiusDp));
-        gd.setColor(light ? Color.parseColor("#F1F5F9") : Color.parseColor("#E61E293B"));
-        gd.setStroke(Math.max(1, dp(ctx, 1)), light ? Color.parseColor("#CBD5E1") : Color.parseColor("#48FFFFFF"));
         return gd;
     }
 
-    /** Multi-stop luminous Liquid Glass gradient pill for FABs, active Calendar day & primary CTAs. */
-    public static GradientDrawable luminousPill(Context ctx, int radiusDp) {
-        GradientDrawable gd = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[]{ Color.parseColor("#4F46E5"), Color.parseColor("#2563EB"), Color.parseColor("#06B6D4") });
-        gd.setCornerRadius(dp(ctx, radiusDp));
-        gd.setStroke(Math.max(1, dp(ctx, 1)), Color.parseColor("#66FFFFFF"));
-        return gd;
+    /** Multi-stop luminous 3D Liquid Glass pill for FABs, active Calendar day & primary CTAs. */
+    public static Drawable luminousPill(Context ctx, int radiusDp) {
+        int[] fills = new int[]{ Color.parseColor("#818CF8"), Color.parseColor("#4F46E5"), Color.parseColor("#2563EB") };
+        return smoothLayered(ctx, Math.max(radiusDp, 22), GradientDrawable.Orientation.TL_BR,
+                fills, Color.parseColor("#48FFFFFF"));
     }
 
-    public static GradientDrawable cobaltHero(Context ctx, int radiusDp) {
-        GradientDrawable gd = new GradientDrawable(
-                GradientDrawable.Orientation.TL_BR,
-                new int[]{ Color.parseColor("#312E81"), Color.parseColor("#2563EB"), Color.parseColor("#0EA5E9") });
-        gd.setCornerRadius(dp(ctx, radiusDp));
-        gd.setStroke(dp(ctx, 1), Color.parseColor("#88FFFFFF"));
-        return gd;
+    public static Drawable cobaltHero(Context ctx, int radiusDp) {
+        int[] fills = new int[]{ Color.parseColor("#4338CA"), Color.parseColor("#2563EB"), Color.parseColor("#0EA5E9") };
+        return smoothLayered(ctx, Math.max(radiusDp, 16), GradientDrawable.Orientation.TL_BR,
+                fills, Color.parseColor("#38FFFFFF"));
     }
 
     public static GradientDrawable amberBento(Context ctx, int radiusDp, boolean light) {
         GradientDrawable gd = new GradientDrawable(
                 GradientDrawable.Orientation.TL_BR,
                 light
-                        ? new int[]{ Color.parseColor("#C8FEF3C7"), Color.parseColor("#A8FDE68A") }
-                        : new int[]{ Color.parseColor("#4CF59E0B"), Color.parseColor("#2CD97706") });
+                        ? new int[]{ Color.parseColor("#E6FEF3C7"), Color.parseColor("#D8FDE68A") }
+                        : new int[]{ Color.parseColor("#58F59E0B"), Color.parseColor("#36D97706") });
         gd.setCornerRadius(dp(ctx, radiusDp));
-        gd.setStroke(Math.max(2, dp(ctx, 1)), light ? LIGHT_AMBER_BD : DARK_AMBER_BD);
         return gd;
     }
 
-    public static GradientDrawable solidPill(Context ctx, int radiusDp, int fillColor) {
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(dp(ctx, radiusDp));
-        gd.setColor(fillColor);
-        gd.setStroke(Math.max(1, dp(ctx, 1)), Color.parseColor("#44FFFFFF"));
-        return gd;
+    public static Drawable solidPill(Context ctx, int radiusDp, int fillColor) {
+        int[] fills = new int[]{ fillColor, fillColor, Color.argb(245,
+                Math.max(0, Color.red(fillColor) - 22),
+                Math.max(0, Color.green(fillColor) - 22),
+                Math.max(0, Color.blue(fillColor) - 16)) };
+        return smoothLayered(ctx, Math.max(radiusDp, 22), GradientDrawable.Orientation.TOP_BOTTOM,
+                fills, Color.parseColor("#38FFFFFF"));
     }
 
-    public static GradientDrawable mutedPill(Context ctx, int radiusDp, boolean light) {
-        GradientDrawable gd = new GradientDrawable();
-        gd.setCornerRadius(dp(ctx, radiusDp));
-        gd.setColor(mutedPillColor(light));
-        gd.setStroke(Math.max(1, dp(ctx, 1)), light ? Color.parseColor("#CCFFFFFF") : Color.parseColor("#33FFFFFF"));
-        return gd;
+    public static Drawable mutedPill(Context ctx, int radiusDp, boolean light) {
+        int[] fills = light
+                ? new int[]{ Color.parseColor("#F2FFFFFF"), Color.parseColor("#DCEEF2FF"), Color.parseColor("#CCE5E9FE") }
+                : new int[]{ Color.parseColor("#32FFFFFF"), Color.parseColor("#22FFFFFF"), Color.parseColor("#18FFFFFF") };
+        return smoothLayered(ctx, Math.max(radiusDp, 22), GradientDrawable.Orientation.TOP_BOTTOM,
+                fills, light ? Color.parseColor("#64FFFFFF") : Color.parseColor("#22FFFFFF"));
+    }
+
+    public static void applyButtonDepth(View v, boolean primary, boolean light) {
+        v.setElevation(dp(v.getContext(), primary ? 11 : 8));
+        if (Build.VERSION.SDK_INT >= 28) {
+            int sc = primary
+                    ? Color.parseColor("#664F46E5")
+                    : (light ? Color.parseColor("#4294A3B8") : Color.parseColor("#66000010"));
+            v.setOutlineAmbientShadowColor(sc);
+            v.setOutlineSpotShadowColor(sc);
+        }
+    }
+
+    public static void attachPressScale(View v) {
+        v.setOnTouchListener((view, ev) -> {
+            int act = ev.getActionMasked();
+            if (act == MotionEvent.ACTION_DOWN) {
+                view.animate().scaleX(0.975f).scaleY(0.975f).setDuration(100).start();
+            } else if (act == MotionEvent.ACTION_UP || act == MotionEvent.ACTION_CANCEL) {
+                view.animate().scaleX(1f).scaleY(1f).setDuration(160).start();
+            }
+            return false;
+        });
     }
 
     public static GradientDrawable tintBadge(Context ctx, int radiusDp, boolean light, int baseColor) {
@@ -156,14 +186,12 @@ public final class StudyTheme {
         return gd;
     }
 
-    public static GradientDrawable floatingDockBg(Context ctx, boolean light) {
+    public static Drawable floatingDockBg(Context ctx, boolean light) {
         int[] fills = light
-                ? new int[]{ Color.parseColor("#DCFFFFFF"), Color.parseColor("#AEFFFFFF") }
-                : new int[]{ Color.parseColor("#481E293B"), Color.parseColor("#320F172A") };
-        GradientDrawable gd = new GradientDrawable(GradientDrawable.Orientation.TOP_BOTTOM, fills);
-        gd.setCornerRadius(dp(ctx, 28));
-        gd.setStroke(Math.max(2, dp(ctx, 1)), light ? Color.parseColor("#F5FFFFFF") : Color.parseColor("#55FFFFFF"));
-        return gd;
+                ? new int[]{ Color.parseColor("#EDFFFFFF"), Color.parseColor("#DCEEF2FF"), Color.parseColor("#CCE5E9FE") }
+                : new int[]{ Color.parseColor("#EC1E293B"), Color.parseColor("#E8172038"), Color.parseColor("#E5111827") };
+        return smoothLayered(ctx, 30, GradientDrawable.Orientation.TOP_BOTTOM,
+                fills, light ? Color.parseColor("#60FFFFFF") : Color.parseColor("#24FFFFFF"));
     }
 
     public static ImageView vectorIcon(Context ctx, int resId, int sizeDp, int tintColor) {
